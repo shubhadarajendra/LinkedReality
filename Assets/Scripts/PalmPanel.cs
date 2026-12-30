@@ -28,6 +28,8 @@ public class PalmPanel : MonoBehaviour
         if (canvas && waitFor) canvas.enabled = waitFor.localScale == Vector3.zero;
 
         var head = Camera.main.transform;
+        if (RightHandIsNear(head.parent)) return;   // hold still while you press
+
         Vector3 target;
         if (TryGetLeftHand(out var local))
             target = head.parent.TransformPoint(local) + Vector3.up * height;
@@ -38,6 +40,33 @@ public class PalmPanel : MonoBehaviour
         var facing = Quaternion.LookRotation(target - head.position);
         transform.rotation = facing * Quaternion.Inverse(card.rotation) * transform.rotation;
         transform.position += target - card.TransformPoint(card.rect.center);
+    }
+
+    bool RightHandIsNear(Transform origin)
+    {
+        Vector3 local = default;
+        bool found = false;
+
+        SubsystemManager.GetSubsystems(hands);
+        foreach (var h in hands)
+        {
+            if (h.running && h.rightHand.isTracked &&
+                h.rightHand.GetJoint(XRHandJointID.IndexTip).TryGetPose(out var pose))
+            {
+                local = pose.position;
+                found = true;
+            }
+        }
+
+        if (!found)
+        {
+            var device = InputDevices.GetDeviceAtXRNode(XRNode.RightHand);
+            found = device.isValid &&
+                    device.TryGetFeatureValue(CommonUsages.devicePosition, out local);
+        }
+
+        return found && Vector3.Distance(origin.TransformPoint(local),
+                                         card.TransformPoint(card.rect.center)) < 0.18f;
     }
 
     // Works with bare hands or a left controller

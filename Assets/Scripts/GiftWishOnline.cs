@@ -68,6 +68,17 @@ public class GiftWishOnline : MonoBehaviour
             anim.enabled = false;
         }
     }
+#if UNITY_EDITOR
+    void Update()
+    {
+        var keys = UnityEngine.InputSystem.Keyboard.current;
+        if (keys == null) return;
+        if (keys.bKey.wasPressedThisFrame) FindFirstObjectByType<GiftsOnFloor>().ShowGifts();
+        if (keys.digit1Key.wasPressedThisFrame) Guess(0);   // red
+        if (keys.digit2Key.wasPressedThisFrame) Guess(1);   // yellow
+        if (keys.digit3Key.wasPressedThisFrame) Guess(2);   // green
+    }
+#endif
 
     void Guess(int i)
     {
